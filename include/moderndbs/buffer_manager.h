@@ -5,7 +5,12 @@
 #include <cstdint>
 #include <exception>
 #include <vector>
-
+#include <memory>
+#include <mutex>
+#include <shared_mutex>
+#include <list>
+#include <unordered_map>
+#include <atomic>
 
 namespace moderndbs {
 
@@ -13,7 +18,17 @@ class BufferFrame {
 private:
     friend class BufferManager;
 
-    // TODO: add your implementation here
+    uint64_t id;
+    size_t page_size;
+    std::atomic<bool> dirty;
+
+    std::atomic<int> fixed_count{0};
+    std::shared_ptr<char[]> data;
+
+    std::shared_mutex mutex;
+    bool locked_exclusively;
+
+    void sync_page(bool is_read);
 
 public:
     /// Returns a pointer to this page's data.
@@ -32,7 +47,19 @@ public:
 
 class BufferManager {
 private:
-    // TODO: add your implementation here
+    size_t page_size;
+    size_t page_count;
+
+    std::list<std::shared_ptr<BufferFrame>> fifo_list;
+    std::list<std::shared_ptr<BufferFrame>> lru_list;
+
+    // O(1) access to list elements
+    std::unordered_map<uint64_t, std::list<std::shared_ptr<BufferFrame>>::iterator> fifo_map;
+    std::unordered_map<uint64_t, std::list<std::shared_ptr<BufferFrame>>::iterator> lru_map;
+
+    mutable std::shared_mutex mutex;
+
+    void evict_pages();
 
 public:
    BufferManager(const BufferManager&) = delete;
