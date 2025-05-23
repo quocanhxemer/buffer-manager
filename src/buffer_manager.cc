@@ -1,4 +1,5 @@
 #include <string>
+#include <cstring>
 
 #include "moderndbs/buffer_manager.h"
 #include "moderndbs/file.h"
@@ -141,6 +142,8 @@ BufferFrame& BufferManager::fix_page(uint64_t page_id, bool exclusive) {
     
 
     auto page = std::make_shared<BufferFrame>();
+    page->data = std::shared_ptr<char[]>(new char[page_size]);
+    memset(page->get_data(), 0, page_size);
 
     fifo_list.emplace_back(page);
     fifo_map[page_id] = std::prev(fifo_list.end());
@@ -152,8 +155,6 @@ BufferFrame& BufferManager::fix_page(uint64_t page_id, bool exclusive) {
     page->page_size = page_size;
 
     page->locked_exclusively = exclusive;
-
-    page->data = std::shared_ptr<char[]>(new char[page_size]);
 
     page->sync_page(true);
     page->mutex.unlock();
